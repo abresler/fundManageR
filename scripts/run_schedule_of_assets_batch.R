@@ -35,16 +35,32 @@ cat(sprintf("[%s] Searching %d known PE-heavy sponsors for year %d\n",
              format(Sys.time()), length(PE_HEAVY_SPONSORS), YEAR))
 
 hits_list <- list()
+n_search_errors <- 0L
 for (sp in PE_HEAVY_SPONSORS) {
   q <- glue('plansponsor:"{sp}" AND planname:"MASTER" AND planyear:"{YEAR}"')
   res <- try(search_efast2(q, max_records = 5), silent = TRUE)
-  if (!inherits(res, "try-error") && nrow(res) > 0) {
+  if (inherits(res, "try-error")) {
+    n_search_errors <- n_search_errors + 1L
+  } else if (nrow(res) > 0) {
     hits_list[[sp]] <- res
   }
   Sys.sleep(0.1)
 }
 hits <- bind_rows(hits_list)
-cat(sprintf("Found %d candidate large master trust filings\n", nrow(hits)))
+cat(sprintf("Found %d candidate large master trust filings (%d of %d searches errored)\n",
+            nrow(hits), n_search_errors, length(PE_HEAVY_SPONSORS)))
+
+# Every search failing is a dead source, not an empty year: fail loudly.
+if (n_search_errors == length(PE_HEAVY_SPONSORS)) {
+  stop(sprintf("EFAST2 search failed for all %d sponsors, year %d", n_search_errors, YEAR))
+}
+# A plan year with no filings yet (the current year until sponsors file the following
+# year) is a normal empty result. bind_rows(list()) has no columns, so filter() on
+# pdfpath would error; stop this year cleanly so the daily loop goes on to older years.
+if (nrow(hits) == 0) {
+  cat(sprintf("[%s] No candidate filings for year %d; nothing to do.\n", format(Sys.time()), YEAR))
+  quit(save = "no", status = 0)
+}
 
 hits <- hits %>%
   filter(!is.na(pdfpath)) %>%
