@@ -7,7 +7,8 @@
 sec_13f_holdings_bulk(period = NULL, snake_names = TRUE, return_message = TRUE)
 }
 \arguments{
-\item{period}{character — dataset slug like "01dec2025-28feb2026". If
+\item{period}{character — dataset slug like "01dec2025-28feb2026"
+(a "_form13f" suffix is accepted). If
 \code{NULL}, auto-discovers most-recent period from DERA landing page.}
 
 \item{snake_names}{if \code{TRUE} return snake_case column names.}
@@ -19,7 +20,8 @@ Named list of tibbles (SUBMISSION, COVERPAGE, INFOTABLE, SIGNATURE).
 }
 \description{
 Downloads the SEC DERA Form 13F Information Table bulk ZIP
-(\code{https://www.sec.gov/files/structureddata/data/form-13f-data-sets/\{period\}_form13f.zip}).
+from the address the SEC listing gives for the period (see
+\code{\link{sec_13f_periods}}).
 As of 2024-09 the SEC switched from quarterly to rolling 3-month periods
 (e.g. "01dec2025-28feb2026"). Extracts 4 tables: SUBMISSION, COVERPAGE,
 INFOTABLE (holdings), SIGNATURE — joined on accession_number.

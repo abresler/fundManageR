@@ -12673,15 +12673,51 @@ sec_edgar_quarterly_index <-
 
 # SEC 13F Information Tables (bulk holdings) ------------------------------
 
+#' Parse the SEC Form 13F data set listing
+#'
+#' The SEC moves these files between folders (from \code{structureddata} to
+#' \code{datastandardsinnovation} starting with June-August 2026), so the
+#' folder must come from the listing, never from a hardcoded path.
+#'
+#' @param body character, HTML of the DERA Form 13F landing page.
+#' @return data.frame of \code{period} and \code{url}, in listing order (newest first).
+#' @noRd
+.sec_13f_parse_listing <- function(body) {
+  hits <- stringr::str_match_all(body,
+    "href=[\"']([^\"']*/(\\d{2}[a-z]{3}\\d{4}-\\d{2}[a-z]{3}\\d{4}_form13f)\\.zip)[\"']")[[1]]
+  if (nrow(hits) == 0) stop("No 13F period found in DERA listing")
+  url <- hits[, 2]
+  relative <- !grepl("^https?://", url)
+  url[relative] <- paste0("https://www.sec.gov", url[relative])
+  out <- data.frame(period = hits[, 3], url = url)
+  out[!duplicated(out$period), , drop = FALSE]
+}
+
+#' SEC 13F data set periods currently published
+#'
+#' @param ua character, user agent; defaults to the package's SEC setting.
+#' @return data.frame of \code{period} (e.g. "01sep2026-30nov2026_form13f") and
+#'   \code{url}, newest first.
+#' @export
+#' @family SEC EDGAR
+sec_13f_periods <- function(ua = getOption("fundManageR.sec_user_agent", "fundManageR R package")) {
+  resp <- httr::GET("https://www.sec.gov/dera/data/form-13f", httr::user_agent(ua))
+  httr::stop_for_status(resp)
+  .sec_13f_parse_listing(httr::content(resp, as = "text", encoding = "UTF-8"))
+}
+
 #' SEC 13F Information Tables Bulk (rolling 3-month)
 #'
 #' Downloads the SEC DERA Form 13F Information Table bulk ZIP
-#' (\code{https://www.sec.gov/files/structureddata/data/form-13f-data-sets/\{period\}_form13f.zip}).
+#' from the address the SEC listing gives for the period (see
+#' \code{\link{sec_13f_periods}}).
+#' from the address the SEC listing gives for the period (see \code{sec_13f_periods}).
 #' As of 2024-09 the SEC switched from quarterly to rolling 3-month periods
 #' (e.g. "01dec2025-28feb2026"). Extracts 4 tables: SUBMISSION, COVERPAGE,
 #' INFOTABLE (holdings), SIGNATURE — joined on accession_number.
 #'
-#' @param period character — dataset slug like "01dec2025-28feb2026". If
+#' @param period character — dataset slug like "01dec2025-28feb2026"
+#'   (a "_form13f" suffix is accepted). If
 #'   \code{NULL}, auto-discovers most-recent period from DERA landing page.
 #' @param snake_names if \code{TRUE} return snake_case column names.
 #' @param return_message if \code{TRUE} emit status message.
@@ -12693,23 +12729,11 @@ sec_13f_holdings_bulk <-
     ua <- getOption("fundManageR.sec_user_agent",
                     "SHELDON Research alexbresler@pwcommunications.com")
 
-    if (is.null(period)) {
-      resp <- httr::GET(
-        "https://www.sec.gov/dera/data/form-13f",
-        httr::user_agent(ua)
-      )
-      httr::stop_for_status(resp)
-      body <- httr::content(resp, as = "text", encoding = "UTF-8")
-      hrefs <- stringr::str_extract_all(body,
-        "\\d{2}[a-z]{3}\\d{4}-\\d{2}[a-z]{3}\\d{4}_form13f")[[1]]
-      if (length(hrefs) == 0) stop("No 13F period found in DERA listing")
-      period <- hrefs[1]
-    }
-
-    url <- sprintf(
-      "https://www.sec.gov/files/structureddata/data/form-13f-data-sets/%s.zip",
-      period
-    )
+    listing <- sec_13f_periods(ua)
+    if (is.null(period)) period <- listing$period[1]
+    period <- paste0(sub("_form13f$", "", tolower(period)), "_form13f")
+    url <- listing$url[match(period, listing$period)]
+    if (is.na(url)) stop("13F period not in the SEC listing: ", period)
     tmp <- tempfile(fileext = ".zip")
     resp <- httr::GET(url, httr::user_agent(ua),
                       httr::write_disk(tmp, overwrite = TRUE))
@@ -12950,7 +12974,6 @@ sec_nport_bulk <-
 #' SEC Form D Bulk Quarterly Dataset
 #'
 #' Downloads the SEC DERA quarterly Form D structured-data ZIP
-#' (\code{https://www.sec.gov/files/structureddata/data/form-d-data-sets/\{YYYY\}q\{Q\}_d.zip})
 #' and parses the six component TSVs into a named list of tibbles:
 #' \code{FORMDSUBMISSION} (filing header), \code{ISSUERS} (issuer entity +
 #' jurisdiction), \code{OFFERING} (amounts, fund type, Reg D exemption,
