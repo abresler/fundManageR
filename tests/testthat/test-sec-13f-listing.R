@@ -14,3 +14,18 @@ test_that("13F addresses come from the listing, whichever folder the SEC uses", 
 test_that("a listing without 13F files is an error, not an empty result", {
   expect_error(fundManageR:::.sec_13f_parse_listing("<html></html>"), "No 13F period")
 })
+
+# 2026-12-22: accession numbers were stored as the filer-agent prefix in every quarter of the lake.
+test_that("13F identifiers survive as text and amounts stay numeric", {
+  df <- tibble::tibble(
+    ACCESSION_NUMBER = c("0001172661-26-000123", "0001172661-26-000124"),
+    FORM13FFILENUMBER = c("028-12345", "028-99999"), SECFILENUMBER = c("801-1", "801-2"),
+    CRDNUMBER = c("000165855", NA), SEQUENCENUMBER = c("1", "2"), VALUE = c("52867", "10"))
+  out <- fundManageR:::.sec_13f_munge(df, "01sep2026-30nov2026_form13f")
+  expect_identical(out$accession_number, df$ACCESSION_NUMBER)
+  expect_identical(out[[2]], df$FORM13FFILENUMBER)
+  expect_identical(out$secfilenumber, df$SECFILENUMBER)
+  expect_identical(out$crdnumber, df$CRDNUMBER)
+  expect_equal(as.numeric(out$value), c(52867, 10))
+  expect_equal(as.numeric(out$sequencenumber), c(1, 2))
+})

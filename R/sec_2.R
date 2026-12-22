@@ -12706,12 +12706,20 @@ sec_13f_periods <- function(ua = getOption("fundManageR.sec_user_agent", "fundMa
   .sec_13f_parse_listing(httr::content(resp, as = "text", encoding = "UTF-8"))
 }
 
+# munge_tbl() treats any column named "...number" as numeric, so parse_number() cut
+# accession 0001172661-26-000123 to 1172661 and file number 028-12345 to 28: filings of one
+# filer agent shared a key and holdings could not be joined to their manager. Same defect as Form D.
+.sec_13f_munge <- function(df, period, snake_names = TRUE) {
+  df$period_13f <- period
+  munge_tbl(df, snake_names = snake_names,
+            never_num = "accession_?number|filenumber|crdnumber")
+}
+
 #' SEC 13F Information Tables Bulk (rolling 3-month)
 #'
 #' Downloads the SEC DERA Form 13F Information Table bulk ZIP
 #' from the address the SEC listing gives for the period (see
 #' \code{\link{sec_13f_periods}}).
-#' from the address the SEC listing gives for the period (see \code{sec_13f_periods}).
 #' As of 2024-09 the SEC switched from quarterly to rolling 3-month periods
 #' (e.g. "01dec2025-28feb2026"). Extracts 4 tables: SUBMISSION, COVERPAGE,
 #' INFOTABLE (holdings), SIGNATURE — joined on accession_number.
@@ -12752,8 +12760,7 @@ sec_13f_holdings_bulk <-
                         guess_max = 50000,
                         col_types = readr::cols(.default = readr::col_character()))
       ))
-      df$period_13f <- period
-      munge_tbl(df, snake_names = snake_names)
+      .sec_13f_munge(df, period, snake_names)
     })
     unlink(outdir, recursive = TRUE)
 
