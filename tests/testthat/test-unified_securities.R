@@ -38,4 +38,11 @@ test_that("live equity and bond scans fill the repaired columns", {
   expect_true(all(us$date_52w_high <= Sys.Date() + 1, na.rm = TRUE))
 
   expect_equal(unname(fill(scan("bond", NULL), "name_country")), 1)
+
+  for (asset in setdiff(names(specs), "equity")) {
+    d <- scan(asset, NULL)
+    cols <- c("price_open", "price_high", "price_low", if (asset != "coin") "amount_change")
+    got <- fill(d, cols)
+    expect_true(all(got > 0.9), info = paste(asset, names(got), round(got, 2), collapse = ", "))
+  }
 })

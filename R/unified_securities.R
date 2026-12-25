@@ -83,36 +83,40 @@
       endpoint = "bonds",
       # `country` is null for every row of this scanner; `country_code` (ISO2) is filled.
       cols = c("name","close","description","type","exchange","country_code",
-               "coupon","maturity_date","change","bid","ask"),
+               "coupon","maturity_date","change","change_abs","open","high","low","bid","ask"),
       filter = NULL
     ),
     futures = list(
       endpoint = "futures",
       cols = c("name","close","description","type","exchange","currency",
-               "change","volume","high","low","open","expiration"),
+               "change","change_abs","volume","high","low","open","expiration"),
       filter = NULL
     ),
+    # `bid`/`ask` are left out of crypto and forex on purpose: the scanner serves crossed and
+    # stale quotes (2026-12-25: 29 of 38,604 crypto crossed, 1,594 over 5% from the close).
     crypto = list(
       endpoint = "crypto",
       cols = c("name","close","description","type","exchange","currency",
-               "change","volume","high","low"),
+               "change","change_abs","volume","open","high","low"),
       filter = NULL
     ),
     coin = list(
       endpoint = "coin",
-      cols = c("base_currency","close","24h_vol_cmc","market_cap_calc",
+      # No `change_abs`: it is the daily change, and the percent change here is trailing 24h.
+      cols = c("base_currency","close","open","high","low","24h_vol_cmc","market_cap_calc",
                "24h_close_change|5","circulating_supply","total_supply"),
       filter = NULL
     ),
     forex = list(
       endpoint = "forex",
       cols = c("name","close","description","type","exchange","currency",
-               "change","change_abs","high","low","volume"),
+               "change","change_abs","open","high","low","volume"),
       filter = NULL
     ),
     cfd = list(
       endpoint = "cfd",
-      cols = c("name","close","description","type","exchange","currency","change"),
+      cols = c("name","close","description","type","exchange","currency",
+               "change","change_abs","open","high","low"),
       filter = NULL
     )
   )

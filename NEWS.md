@@ -8,7 +8,7 @@
 
 ### Unified securities
 
-- **`get_unified_securities()`** now fills columns that were empty for every equity: `price_open`, `price_high`, `price_low`, `amount_change`, `ratio_pe_forward` (price over forecast EPS for the next fiscal year), `date_52w_high` and `date_52w_low` (exchange-local dates). Government bonds now carry `name_country`; euro-area bonds read `Euro Area`. `price_bid` and `price_ask` stay empty for equities because TradingView does not publish them.
+- **`get_unified_securities()`** now fills columns that were empty for every equity: `price_open`, `price_high`, `price_low`, `amount_change`, `ratio_pe_forward` (price over forecast EPS for the next fiscal year), `date_52w_high` and `date_52w_low` (exchange-local dates). Government bonds now carry `name_country`; euro-area bonds read `Euro Area`. `price_bid` and `price_ask` stay empty for equities because TradingView does not publish them. Every asset class now has `price_open`, `price_high` and `price_low`, and every class except `coin` has `amount_change`.
 
 ### Observability
 
