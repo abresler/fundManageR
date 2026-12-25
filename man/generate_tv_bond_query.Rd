@@ -9,7 +9,7 @@ generate_tv_bond_query(
     "change_abs", "high", "low", "Recommend.All", "description", "subtype", "pricescale",
     "minmov", "fractional", "minmove2", "ask", "all_time_low", "sector", "country2",
     "bid", "country", "current_session", "all_time_high", "rtc", "type", "expiration",
-    "exchange", "pre_change", "pre_change_abs", "change_from_open_abs",
+    "exchange", "premarket_change", "premarket_change_abs", "change_from_open_abs",
     "change_from_open", "post_change", "time", "open", "gap")
 )
 }
