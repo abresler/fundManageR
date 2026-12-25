@@ -8,13 +8,16 @@
     equity = list(
       endpoint = "global",
       cols = c(
-        # Identity + price (14)
+        # Identity + price (19). `bid` and `ask` are not requested: the anonymous scanner
+        # returns null for every equity on every market, so those columns stay NULL here.
         "name","description","type","typespecs","exchange","currency",
-        "close","change","volume","market_cap_basic","sector","industry",
-        "country","logoid",
-        # Valuation (9)
+        "close","open","high","low","change","change_abs","volume",
+        "market_cap_basic","sector","industry","country","logoid","timezone",
+        # Valuation (9). Forward P/E is close / forecast EPS for the next fiscal year to be
+        # reported; the old `price_earnings_forward_fy` is accepted but null for every row.
         "market_cap_calc","enterprise_value_fq","enterprise_value_ebitda_ttm",
-        "price_earnings_ttm","price_earnings_forward_fy","price_sales_current",
+        "price_earnings_ttm","non_gaap_price_to_earnings_per_share_forecast_next_fy",
+        "price_sales_current",
         "price_book_fq","price_free_cash_flow_ttm","price_revenue_ttm",
         # Income (7)
         "total_revenue_ttm","gross_profit_ttm","net_income_ttm","ebitda_ttm",
@@ -78,7 +81,8 @@
     # below stays meaningful. Corporate bonds now require a signed-in session.
     bond = list(
       endpoint = "bonds",
-      cols = c("name","close","description","type","exchange","country",
+      # `country` is null for every row of this scanner; `country_code` (ISO2) is filled.
+      cols = c("name","close","description","type","exchange","country_code",
                "coupon","maturity_date","change","bid","ask"),
       filter = NULL
     ),
@@ -196,6 +200,33 @@
   list(total = if (is.na(total)) 0L else total, df = df)
 }
 
+#' Country names for scanner ISO2 codes, spelled as the equity scanner spells them
+#'
+#' @keywords internal
+.tv_country_name <- function(code) {
+  countrycode::countrycode(
+    code, origin = "iso2c", destination = "country.name.en",
+    custom_match = c(CZ = "Czech Republic", HK = "Hong Kong", EU = "Euro Area")
+  )
+}
+
+#' Exchange-local trading date of a session-open epoch
+#'
+#' Sydney and Auckland open on the previous UTC (and New York) day, so the date is only
+#' right in the exchange's own time zone.
+#'
+#' @keywords internal
+.tv_session_date <- function(epoch, timezone) {
+  n   <- suppressWarnings(as.numeric(epoch))
+  out <- rep(as.Date(NA), length(n))
+  ok  <- !is.na(n) & !is.na(timezone)
+  for (tz in unique(timezone[ok])) {
+    i <- ok & timezone == tz
+    out[i] <- as.Date(as.POSIXct(n[i], origin = "1970-01-01", tz = tz), tz = tz)
+  }
+  out
+}
+
 #' Normalize a scanner result into the unified snake_case schema
 #'
 #' @keywords internal
@@ -259,6 +290,10 @@
     )
   }
 
+  if (asset_class == "bond") {
+    base$name_country <- .tv_country_name(df$country_code)
+  }
+
   if (asset_class == "equity") {
     # TradingView update-time is a unix timestamp (seconds since epoch)
     parse_epoch <- function(x) {
@@ -274,7 +309,7 @@
       amount_enterprise_value   = parse_num(df$enterprise_value_fq      %||% NA),
       ratio_ev_to_ebitda        = parse_num(df$enterprise_value_ebitda_ttm %||% NA),
       ratio_pe_ttm              = parse_num(df$price_earnings_ttm       %||% NA),
-      ratio_pe_forward          = parse_num(df$price_earnings_forward_fy %||% NA),
+      ratio_pe_forward          = parse_num(df$non_gaap_price_to_earnings_per_share_forecast_next_fy),
       ratio_ps                  = parse_num(df$price_sales_current      %||% NA),
       ratio_pb                  = parse_num(df$price_book_fq            %||% NA),
       ratio_pfcf                = parse_num(df$price_free_cash_flow_ttm %||% NA),
@@ -326,8 +361,8 @@
       # 52-week
       price_52w_high            = parse_num(df$price_52_week_high       %||% NA),
       price_52w_low             = parse_num(df$price_52_week_low        %||% NA),
-      date_52w_high             = parse_date(df$price_52_week_high_date %||% NA),
-      date_52w_low              = parse_date(df$price_52_week_low_date  %||% NA),
+      date_52w_high             = .tv_session_date(df$price_52_week_high_date, df$timezone),
+      date_52w_low              = .tv_session_date(df$price_52_week_low_date, df$timezone),
       # Analyst / HR
       score_recommendation      = parse_num(df$recommendation_mark      %||% NA),
       count_employees           = parse_num(df$number_of_employees      %||% NA),
