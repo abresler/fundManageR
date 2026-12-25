@@ -2,6 +2,10 @@
 
 ## Unreleased (0.5.04)
 
+### TradingView field names
+
+- **`tv_metrics_data()`, `tv_metric_query()` and `generate_tv_bond_query()`** request TradingView's current field names. The vendor had retired 18 defaults, which came back empty with no error. Output now includes `dividend_ex_date_recent`, `dividend_ex_date_upcoming`, `dividend_amount_*`, `dividend_payment_date_*`, `premarket_change`, `premarket_change_abs`, `debt_to_asset_fq`, `gross_margin_ttm` and `price_earnings_growth_ttm`. Seven names with no working replacement were dropped: `yield_recent`, `yield_upcoming` (use `dividends_yield`), `cash_ratio`, `total_capital`, `preferred_dividends`, `long_term_capital` and `expected_annual_dividends`.
+
 ### Observability
 
 - **`with_telemetry()`** — wrap any data-fetcher to emit a JSONL row per call (timestamp, function, row count, duration, success, error, args hash). Companion `read_telemetry()` and `summarize_telemetry()` for retros and per-function IRR audits. Opt-out via `options(fundManageR.telemetry = FALSE)`.

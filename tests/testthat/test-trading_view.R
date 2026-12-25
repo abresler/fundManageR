@@ -80,6 +80,31 @@ test_that("generate_tv_bond_query returns valid query list", {
   expect_named(q)
 })
 
+# TradingView retires a scanner field by accepting the old name and returning null for every row,
+# so a retired default never errors. Caught 2026-12-25: 18 of these names had gone empty.
+test_that("every default tv_metrics_data field still returns data", {
+  testthat::skip_on_cran()
+  testthat::skip_if_offline()
+  defaults <- list(
+    eval(formals(tv_metrics_data)$query),
+    eval(formals(.tv_metric_data)$query),
+    tv_metric_query()
+  )
+  metrics <- unique(unlist(lapply(defaults, `[[`, "metrics")))
+  body <- jsonlite::toJSON(
+    list(columns = metrics, range = c(0, 3000),
+         sort = list(sortBy = "market_cap_basic", sortOrder = "desc")),
+    auto_unbox = TRUE
+  )
+  resp <- httr::POST("https://scanner.tradingview.com/america/scan", body = body, encode = "raw")
+  rows <- httr::content(resp, as = "parsed", type = "application/json")$data
+  expect_gt(length(rows), 1000)
+  filled <- vapply(seq_along(metrics), function(i) {
+    any(!vapply(rows, function(row) is.null(row$d[[i]]), logical(1)))
+  }, logical(1))
+  expect_identical(metrics[!filled], character(0))
+})
+
 test_that("tv_metric_query returns valid query list", {
   q <- tv_metric_query()
   expect_type(q, "list")
