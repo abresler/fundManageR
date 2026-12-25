@@ -49,7 +49,12 @@
         # 2026-09-09: `dividends_yield` returns MO 6.513, KO 2.399 — and, unlike the
         # common-stock DPS field below, it also populates for FUNDS (SCHD 3.046, VYM 2.220,
         # JEPI 8.059), which is the income column the ETF half of this scan never had.
-        "dividends_yield","dps_common_stock_prim_issue_fy","ex_dividend_date_recent",
+        #
+        # `dividend_ex_date_recent` NOT `ex_dividend_date_recent`: the vendor moved the data to
+        # the new name between 2026-12-06 and 2026-12-09. The old name is still listed in
+        # metainfo and still accepted, but returns null for every row, so `date_ex_dividend`
+        # went empty with no error. Probed live 2026-12-25: MO 2026-09-15, FSK 2026-12-16.
+        "dividends_yield","dps_common_stock_prim_issue_fy","dividend_ex_date_recent",
         # Fund size (3). The `type` filter below deliberately admits "fund", but every size
         # column requested above is an EQUITY concept: a fund has AUM and NAV, not a market
         # cap, so 4,071 of 4,602 US-listed funds carried a NULL `amount_market_cap` and could
@@ -329,7 +334,7 @@
       # Dividend
       pct_dividend_yield        = parse_num(df$dividends_yield          %||% NA),
       amount_dividend_per_share_fy = parse_num(df$dps_common_stock_prim_issue_fy %||% NA),
-      date_ex_dividend          = parse_epoch(df$ex_dividend_date_recent %||% NA),
+      date_ex_dividend          = parse_epoch(df$dividend_ex_date_recent %||% NA),
       # Fund size. NULL for stocks by construction, which is correct: a stock has a market cap
       # and a fund does not. Consumers screening on size must coalesce the two rather than
       # assume `amount_market_cap` covers the universe.
